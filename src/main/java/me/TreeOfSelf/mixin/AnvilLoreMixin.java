@@ -8,14 +8,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -63,7 +61,9 @@ public abstract class AnvilLoreMixin {
 		ItemCombinerMenuAccessor access = (ItemCombinerMenuAccessor) (Object) this;
 		ItemStack result = access.panda$resultSlots().getItem(0);
 		if (!result.isEmpty() && result.has(DataComponents.CUSTOM_NAME)) {
-			panda$setForgedLore(result, access.panda$player());
+			// Enchanting, repairing or combining without a new name leaves the lore alone
+			Component before = ((AnvilMenu) (Object) this).getSlot(0).getItem().get(DataComponents.CUSTOM_NAME);
+			if (!result.get(DataComponents.CUSTOM_NAME).equals(before)) panda$setForgedLore(result, access.panda$player());
 		} else if (!result.isEmpty() && panda$hasForgedLore(result.get(DataComponents.LORE))) {
 			// Name cleared: the forged lore goes with it, any other lore stays
 			List<Component> kept = panda$withoutForgedLore(result.get(DataComponents.LORE));
@@ -110,14 +110,5 @@ public abstract class AnvilLoreMixin {
 			if (!lore.lines().get(offset + i).getString().matches(regex.toString())) return false;
 		}
 		return true;
-	}
-
-	@Inject(method = "setItemName", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/AnvilMenu;createResult()V", shift = At.Shift.BEFORE))
-	private void panda$renamePreviewLore(String name, CallbackInfoReturnable<Boolean> cir) {
-		Slot slot = ((AnvilMenu) (Object) this).getSlot(2);
-		if (slot.hasItem()) {
-			ItemStack stack = slot.getItem();
-			panda$setForgedLore(stack, ((ItemCombinerMenuAccessor) (Object) this).panda$player());
-		}
 	}
 }
